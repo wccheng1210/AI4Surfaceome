@@ -84,7 +84,7 @@ def train_ensemble_model(train_data, train_label, model_name, path = None):
     path = path or os.getcwd()
     if not os.path.isdir(path):
         os.mkdir(path)
-    input_ = Input(shape=(6))
+    input_ = Input(shape=(6, ))
     Dense1 = Dense(30, activation = 'relu', kernel_initializer = 'uniform')(input_)
     #Dense2 = Dense(10, activation = 'relu', kernel_initializer = 'uniform')(Dense1)
     #Dense3 = Dense(1, activation = 'relu', kernel_initializer = 'uniform')(Dense2)
@@ -93,7 +93,7 @@ def train_ensemble_model(train_data, train_label, model_name, path = None):
     result = Dense(1, activation = "sigmoid")(f)
     model = Model(inputs=input_,outputs=result)
     
-    model.compile(optimizer = optimizers.Adam(lr=0.0001),
+    model.compile(optimizer = optimizers.Adam(learning_rate=0.0001),
                   loss = 'binary_crossentropy',
                   metrics = ['accuracy'])
 
@@ -115,39 +115,3 @@ def train_ensemble_model(train_data, train_label, model_name, path = None):
     
     return history
 
-def train_cnn_model(train_data, train_label, validation_data, validation_label, model_name, path = None):
-    path = path or os.getcwd()
-    if not os.path.isdir(path):
-        os.mkdir(path)
-    input_ = Input(shape=(755,1))
-    cnn = Conv1D(256 ,20,activation = 'relu', padding="same")(input_)
-    norm = BatchNormalization()(cnn)
-    pool = MaxPool1D(5)
-    d = Dropout(0.2)(norm)
-    f = Flatten()(d)
-    result = Dense(1, activation = "sigmoid")(f)
-    model = Model(inputs=input_,outputs=result)
-
-    model.compile(optimizer=optimizers.Adam(learning_rate=1e-4),
-                  loss='binary_crossentropy',
-                  metrics=['accuracy'])
-
-
-    best_weights_filepath = os.path.join(path,'%s_best_weights.h5'%model_name)
-    saveBestModel = tensorflow.keras.callbacks.ModelCheckpoint(best_weights_filepath, 
-                                                        monitor='val_loss', 
-                                                        verbose=1, 
-                                                        save_best_only=True, 
-                                                        mode='auto')
-    CSVLogger = tensorflow.keras.callbacks.CSVLogger(os.path.join(path, "%s_csvLogger.csv"%model_name) ,separator=',', append=False)
-    e_s = tensorflow.keras.callbacks.EarlyStopping(monitor='val_loss',
-                                          min_delta=0,
-                                          patience=150,
-                                          verbose=0, mode='min')
-
-    history = model.fit(train_data,train_label, validation_data=(validation_data, validation_label),shuffle=True,
-                    epochs=150, batch_size=256,callbacks=[saveBestModel,CSVLogger,e_s])
-    
-    history.model.save(os.path.join(path,'%s_final_weights.h5'%model_name))
-    
-    return history
